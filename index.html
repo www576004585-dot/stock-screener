@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI美股趋势选股器 稳定版</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:#06101d;
+  color:white;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+}
+.app{max-width:720px;margin:auto;padding:12px 12px 86px}
+.header{
+  position:sticky;top:0;z-index:9;
+  background:rgba(6,16,29,.96);
+  backdrop-filter:blur(12px);
+  padding:12px 0;
+}
+.title{font-size:24px;font-weight:900}
+.sub{color:#9aa8bb;font-size:12px;margin-top:4px}
+.nav{display:flex;gap:8px;overflow:auto;margin-top:12px;padding-bottom:4px}
+.nav button{
+  border:0;border-radius:999px;
+  padding:9px 13px;
+  background:#121f32;color:#d7e1ee;
+  white-space:nowrap;font-size:13px;
+}
+.nav button.active{background:#00d084;color:#03110a;font-weight:900}
+.rule{
+  background:#101c2d;
+  border-radius:18px;
+  padding:13px;
+  margin:10px 0 12px;
+  color:#d9e5f5;
+  font-size:13px;
+  line-height:1.65;
+}
+.warn{
+  color:#90a4bd;
+  font-size:12px;
+  line-height:1.5;
+  margin:0 2px 12px;
+}
+.card{
+  background:#111c2e;
+  border:1px solid rgba(255,255,255,.06);
+  border-radius:22px;
+  padding:15px;
+  margin-bottom:12px;
+  box-shadow:0 8px 22px rgba(0,0,0,.25);
+}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.symbol{font-size:31px;font-weight:900;letter-spacing:-1px}
+.name{font-size:13px;color:#95a7bd;margin-top:2px}
+.score{
+  min-width:66px;text-align:center;
+  background:#07111f;
+  border-radius:16px;
+  padding:8px 5px;
+}
+.score b{display:block;color:#ffc247;font-size:30px;line-height:1}
+.score span{font-size:11px;color:#93a4b8}
+.signal{
+  margin-top:11px;
+  display:inline-block;
+  border-radius:999px;
+  padding:6px 10px;
+  font-size:12px;
+  font-weight:800;
+}
+.signal.strong{background:rgba(0,208,132,.16);color:#2dffa3}
+.signal.watch{background:rgba(255,194,71,.16);color:#ffd166}
+.signal.wait{background:rgba(148,163,184,.18);color:#cbd5e1}
+.prices{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  margin-top:12px;
+}
+.box{
+  background:#07111f;
+  border-radius:14px;
+  padding:10px;
+  min-height:62px;
+}
+.box span{display:block;color:#8fa2ba;font-size:11px;margin-bottom:5px}
+.box b{display:block;font-size:16px;line-height:1.3}
+.box.buy b{color:#2dffa3}
+.box.stop b{color:#ff6b6b}
+.box.target b{color:#ffc247}
+.box.sell b{color:#8ec5ff;font-size:13px}
+.bars{margin-top:12px;background:#07111f;border-radius:14px;padding:10px}
+.bars div{margin-bottom:9px}
+.bars div:last-child{margin-bottom:0}
+.bars span{display:block;color:#c8d4e3;font-size:12px;margin-bottom:5px}
+.bars i{
+  display:block;height:7px;background:#26364d;
+  border-radius:999px;overflow:hidden;
+}
+.bars em{
+  display:block;height:100%;
+  background:linear-gradient(90deg,#00d084,#5ea1ff);
+  border-radius:999px;
+}
+.bottom{
+  position:fixed;left:50%;bottom:12px;transform:translateX(-50%);
+  width:min(92%,680px);
+  background:rgba(9,18,31,.94);
+  border:1px solid rgba(255,255,255,.08);
+  backdrop-filter:blur(14px);
+  border-radius:20px;
+  display:grid;grid-template-columns:1fr 1fr 1fr;
+  padding:10px;
+}
+.bottom div{text-align:center;color:#cbd5e1;font-size:12px}
+.bottom b{display:block;color:#fff;font-size:15px}
+@media(max-width:380px){
+  .title{font-size:21px}
+  .prices{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="title">AI美股趋势选股器</div>
+    <div class="sub">稳定手机版 · 20只股票 · 买入价/止损价/目标价</div>
+    <div class="nav">
+      <button class="active">全部</button>
+      <button>强势</button>
+      <button>观察</button>
+      <button>AI</button>
+      <button>半导体</button>
+      <button>云计算</button>
+    </div>
+  </div>
+
+  <div class="rule">
+    ✅ 13周均线向上　✅ MACD零轴金叉　✅ 回踩21日线<br>
+    🛑 跌破21日线止损　🤖 盈利15%后，最高点回撤10%止盈
+  </div>
+  <div class="warn">
+    这个版本优先保证手机可以正常打开查看。价格为策略示例参考，不是实时行情。实时版需要部署到服务器并接入正式行情API。
+  </div>
+
+  
+    <div class="card strong">
+      <div class="top">
+        <div>
+          <div class="symbol">NVDA</div>
+          <div class="name">NVIDIA · AI芯片</div>
+        </div>
+        <div class="score"><b>94</b><span>AI分</span></div>
+      </div>
+
+      <div class="signal strong">🔥 强势</div>
+
+      <div class="prices">
+        <div class="box buy"><span>买入区间</span><b>$131-136</b></div>
+        <div class="box stop"><span>止损价</span><b>$124</b></div>
+        <div class="box target"><span>目标价</span><b>$156</b></div>
+        <div class="box sell"><span>卖出规则</span><b>盈利15%后，最高点回撤10%卖</b></div>
+      </div>
+
+      <div class="bars">
+        <div><span>13周趋势 92%</span><i><em style="width:92%"></em></i></div>
+        <div><span>MACD 89%</span><i><em style="width:89%"></em></i></div>
+        <div><span>量价 93%</span><i><em style="width:93%"></em></i></div>
+      </div>
+    </div>
+    
+    <div class="card strong">
+      <div class="top">
+        <div>
+          <div class="symbol">AVGO</div>
+          <div class="name">Broadcom · 半导体</div>
+        </div>
+        <div class="score"><b>92</b><span>AI分</span></div>
+      </div>
+
+      <div class="signal strong">🔥 强势</div>
+
+      <div class="prices">
+        <div class="box buy"><span>买入区间</span><b>$1380-1425</b></div>
+        <div class="box stop"><span>止损价</span><b>$1320</b></div>
+        <div class="box target"><span>目标价</span><b>$1635</b></div>
+        <div class="box sell"><span>卖出规则</span><b>盈利15%后，最高点回撤10%卖</b></div>
+      </div>
+
+      <div class="bars">
+        <div><span>13周趋势 90%</span><i><em style="width:90%"></em></i></div>
+        <div><span>MACD 87%</span><i><em style="width:87%"></em></i></div>
+        <div><span>量价 91%</span><i><em style="width:91%"></em></i></div>
+      </div>
+    </div>
+    
+    <div class="card strong">
+      <div class="top">
+        <div>
+          <div class="symbol">MSFT</div>
+          <div class="name">Microsoft · 云计算AI</div>
+        </div>
+        <div class="score"><b>91</b><span>AI分</span></div>
+      </div>
+
+      <div class="signal strong">🔥 强势</div>
+
+      <div class="prices">
+        <div class="box buy"><span>买入区间</span><b>$418-425</b></div>
+        <div class="box stop"><span>止损价</span><b>$405</b></div>
+        <div class="box target"><span>目标价</span><b>$485</b></div>
+        <div class="box sell"><span>卖出规则</span><b>盈利15%后，最高点回撤10%卖</b></div>
+      </div>
+
+      <div class="bars">
+        <div><span>13周趋势 89%</span><i><em style="width:89%"></em></i></div>
+        <div><span>MACD 86%</span><i><em style="width:86%"></em></i></div>
+        <div><span>量价 88%</span><i><em style="width:88%"></em></i></div>
+      </div>
+    </div>
+    
+    <div class="card strong">
+      <div class="top">
+        <div>
+          <div class="symbol">META</div>
+          <div class="name">Meta · AI广告</div>
+        </div>
+        <div class="score"><b>90</b><span>AI分</span></div>
+      </div>
+
+      <div class="signal strong">🔥 强势</div>
+
+      <div class="prices">
+        <div class="box buy"><span>买入区间</span><b>$468-482</b></div>
+        <div class="box stop"><span>止损价</span><b>$450</b></div>
+        <div class="box target"><span>目标价</span><b>$550</b></div>
+        <div class="box sell"><span>卖出规则</span><b>盈利15%后，最高点回撤10%卖</b></div>
+      </div>
+
+      <div class="bars">
+        <div><span>13周趋势 88%</span><i><em style="width:88%"></em></i></div>
+        <div><span>MACD 85%</span><i><em style="width:85%"></em></i></div>
+        <div><span>量价 90%</span><i><em style="width:90%"></em></i></div>
+      </div>
+    </div>
+    
+    <div class="card watch">
+      <div class="top">
+        <div>
+          <div class="symbol">AMZN</div>
+          <div class="name">Amazon · 云计算电商</div>
+        </div>
+        <div class="score"><b>89</b><span>AI分</span></div>
+      </div>
+
+      <div class="signal watch">👀 观察</div>
+
+      <div class="prices">
+        <div class="box buy"><span>买入区间</span><b>$178-184</b></div>
+        <div class="box stop"><span>止损价</span><b>$169</b></div>
+        <div class="box target"><span>目标价</span><b>$211</b></div>
+        <div class="box sell"><span>卖出规则</span><b>盈利15%后，最高点回撤10%卖</b></div>
+      </div>
+
+      <div class="bars">
+        <div><span>13周趋势 86%</span><i><em style="width:86%"></em></i></div>
+        <div><span>MACD 84%</span><i><em style="width:84%"></em></i></div>
+        <div><span>量价 87%</span><i><em style="width:87%"></em></i></div>
+      </div>
+    </div>
+    
+    <div class="card watch">
+      <div class="top">
+        <div>
+          <div class="symbol">PLTR</div>
+          <div class="name">Palantir · AI数据</div>
+        </div>
+        <div class="score"><b>89</b><span>AI分</span></div>
+      </div>
+
+      <div class="signal watch">👀 观察</div>
+
+      <div class="prices">
+        <div class="box buy"><span>买入区间</span><b>$26-28</b></div>
+        <div class="box stop"><span>止损价</span><b>$24</b></div>
+        <div class="box target"><span>目标价</span><b>$33</b></div>
+        <div class="box sell"><span>卖出规则</span><b>盈利15%后，最高点回撤10%卖</b></div>
+      </div>
+
+      <div class="bars">
+        <div><span>13周趋势 87%</span><i><em style="width:87%"></em></i></div>
+        <div><span>MACD 84%</span><i><em style="width:84%"></em></i></div>
+        <div><span>量价 86%</span><i><em style="width:86%"></em></i></div>
+      </div>
+    </div>
+    
+    <div class="card watch">
+      <div class="top">
+        <div>
+          <div class="symbol">AAPL</div>
+          <div class="name">Apple · 消费电子</div>
+        </div>
+        <div class="score"><b>88</b><span>AI分</span></div>
+      </div>
+
+      <div class="signal watch">👀 观察</div>
+
+      <div class="prices">
+        <div class="box buy"><span>买入区间</span><b>$185-192</b></div>
+        <div class="box stop"><span>止损价</span><b>$176</b></div>
+        <div class="box target"><span>目标价</span><b>$220</b></div>
+        <div class="box sell"><span>卖出规则</span><b>盈利15%后，最高点回撤10%卖</b></div>
+      </div>
+
+      <div class="bars">
+        <div><span>13周趋势 84%</span><i><em style="width:84%"></em></i></div>
+        <div><span>MACD 82%</span><i><em style="width:82%"></em></i></div>
+        <div><span>量价 85%</span><i><em style="width:85%"></em></i></div>
+      </div>
+    </div>
+    
+    <div class="card watch">
+      <div class="top">
+        <div>
+          <div class="symbol">ARM</div>
+          <div class="name">Arm Holdings · 芯片架构</div>
+        </div>
+        <div class="score"><b>88</b><span>AI分</span></div>
+      </div>
+
+      <div class="signal watch">👀 观察</div>
+
+      <div class="prices">
+        <div class="box buy"><span>买入区间</span><b>$124-130</b></div>
+        <div class="box stop"><span>止损价</span><b>$116</b></div>
+        <div class="box target"><span>目标价</span><b>$150</b></div>
+        <div class="box sell"><span>卖出规则</span><b>盈利15%后，最高点回撤10%卖</b></div>
+      </div>
+
+      <div class="bars">
+        <div><span>13周趋势 86%</span><i><em style="width:86%"></em></i></div>
+        <div><span>MACD 83%</span><i><em style="width:83%"></em></i></div>
+        <div><span>量价 88%</span><i><em style="width:88%"></em></i></div>
+      </div>
+    </div>
+    
+    <div class="card watch">
+      <div class="top">
+        <div>
+          <div class="symbol">GOOGL</div>
+          <div class="name">Alphabet · AI搜索</div>
+        </div>
+        <div class="score"><b>87</b><span>AI分</span></div>
+      </div>
+
+      <div class="signal watch">👀 观察</div>
+
+      <div class="prices">
+        <div class="box buy"><span>买入区间</span><b>$168-174</b></div>
+        <div class="box stop"><span>止损价</span><b>$160</b></div>
+        <div class="box target"><span>目标价</span><b>$200</b></div>
+        <div class="box sell"><span>卖出规则</span><b>盈利15%后，最高点回撤10%卖</b></div>
+      </div>
+
+      <div class="bars">
+        <div><span>13周趋势 84%</span><i><em style="width:84%"></em></i></div>
+        <div><span>MACD 82%</span><i><em style="width:82%"></em></i></div>
+        <div><span>量价 84%</span><i><em style="width:84%"></em></i></div>
+      </div>
+    </div>
+    
+    <div class="card watch">
+      <div class="top">
+        <div>
+          <div class="symbol">PANW</div>
+          <div class="name">Palo Alto · 网络安全</div>
+        </div>
+        <div class="score"><b>87</b><span>AI分</span></div>
+      </div>
+
+      <div class="signal watch">👀 观察</div>
+
+      <div class="prices">
+        <div class="box buy"><span>买入区间</span><b>$310-322</b></div>
+        <div class="box stop"><span>止损价</span><b>$295</b></div>
+        <div class="box target"><span>目标价</span><b>$370</b></div>
+        <div class="box sell"><span>卖出规则</span><b>盈利15%后，最高点回撤10%卖</b></div>
+      </div>
+
+      <div class="bars">
+        <div><span>13周趋势 85%</span><i><em style="width:85%"></em></i></div>
+        <div><span>MACD 82%</span><i><em style="width:82%"></em></i></div>
+        <div><span>量价 86%</span><i><em style="width:86%"></em></i></div>
+      </div>
+    </div>
+    
+    <div class="card watch">
+      <div class="top">
+        <div>
+          <div class="symbol">CRWD</div>
+          <div class="name">CrowdStrike · 网络安全</div>
+        </div>
+        <div class="score"><b>86</b><span>AI分</span></div>
+      </div>
+
+      <div class="signal watch">👀 观察</div>
+
+      <div class="prices">
+        <div class="box buy"><span>买入区间</span><b>$345-358</b></div>
+        <div class="box stop"><span>止损价</span><b>$328</b></div>
+        <div class="box target"><span>目标价</span><b>$410</b></div>
+        <div class="box sell"><span>卖出规则</span><b>盈利15%后，最高点回撤10%卖</b></div>
+      </div>
+
+      <div class="bars">
+        <div><span>13周趋势 83%</span><i><em style="width:83%"></em></i></div>
+        <div><span>MACD 80%</span><i><em style="width:80%"></em></i></div>
+        <div><span>量价 84%</span><i><em style="width:84%"></em></i></div>
+      </div>
+    </div>
+    
+    <div class="card watch">
+      <div class="top">
+        <div>
+          <div class="symbol">SMCI</div>
+          <div class="name">Super Micro · AI服务器</div>
+        </div>
+        <div class="score"><b>86</b><span>AI分</span></div>
+      </div>
+
+      <div class="signal watch">👀 观察</div>
+
+      <div class="prices">
+        <div class="box buy"><span>买入区间</span><b>$760-800</b></div>
+        <div class="box stop"><span>止损价</span><b>$710</b></div>
+        <div class="box target"><span>目标价</span><b>$920</b></div>
+        <div class="box sell"><span>卖出规则</span><b>盈利15%后，最高点回撤10%卖</b></div>
+      </div>
+
+      <div class="bars">
+        <div><span>13周趋势 84%</span><i><em style="width:84%"></em></i></div>
+        <div><span>MACD 82%</span><i><em style="width:82%"></em></i></div>
+        <div><span>量价 88%</span><i><em style="width:88%"></em></i></div>
+      </div>
+    </div>
+    
+    <div class="card watch">
+      <div class="top">
+        <div>
+          <div class="symbol">AMD</div>
+          <div class="name">AMD · AI芯片</div>
+        </div>
+        <div class="score"><b>85</b><span>AI分</span></div>
+      </div>
+
+      <div class="signal watch">👀 观察</div>
+
+      <div class="prices">
+        <div class="box buy"><span>买入区间</span><b>$152-158</b></div>
+        <div class="box stop"><span>止损价</span><b>$144</b></div>
+        <div class="box target"><span>目标价</span><b>$182</b></div>
+        <div class="box sell"><span>卖出规则</span><b>盈利15%后，最高点回撤10%卖</b></div>
+      </div>
+
+      <div class="bars">
+        <div><span>13周趋势 82%</span><i><em style="width:82%"></em></i></div>
+        <div><span>MACD 80%</span><i><em style="width:80%"></em></i></div>
+        <div><span>量价 83%</span><i><em style="width:83%"></em></i></div>
+      </div>
+    </div>
+    
+    <div class="card wait">
+      <div class="top">
+        <div>
+          <div class="symbol">NFLX</div>
+          <div class="name">Netflix · 流媒体</div>
+        </div>
+        <div class="score"><b>84</b><span>AI分</span></div>
+      </div>
+
+      <div class="signal wait">⏳ 等待</div>
+
+      <div class="prices">
+        <div class="box buy"><span>买入区间</span><b>$625-645</b></div>
+        <div class="box stop"><span>止损价</span><b>$600</b></div>
+        <div class="box target"><span>目标价</span><b>$735</b></div>
+        <div class="box sell"><span>卖出规则</span><b>盈利15%后，最高点回撤10%卖</b></div>
+      </div>
+
+      <div class="bars">
+        <div><span>13周趋势 81%</span><i><em style="width:81%"></em></i></div>
+        <div><span>MACD 78%</span><i><em style="width:78%"></em></i></div>
+        <div><span>量价 80%</span><i><em style="width:80%"></em></i></div>
+      </div>
+    </div>
+    
+    <div class="card wait">
+      <div class="top">
+        <div>
+          <div class="symbol">MU</div>
+          <div class="name">Micron · 存储芯片</div>
+        </div>
+        <div class="score"><b>84</b><span>AI分</span></div>
+      </div>
+
+      <div class="signal wait">⏳ 等待</div>
+
+      <div class="prices">
+        <div class="box buy"><span>买入区间</span><b>$118-123</b></div>
+        <div class="box stop"><span>止损价</span><b>$111</b></div>
+        <div class="box target"><span>目标价</span><b>$140</b></div>
+        <div class="box sell"><span>卖出规则</span><b>盈利15%后，最高点回撤10%卖</b></div>
+      </div>
+
+      <div class="bars">
+        <div><span>13周趋势 82%</span><i><em style="width:82%"></em></i></div>
+        <div><span>MACD 79%</span><i><em style="width:79%"></em></i></div>
+        <div><span>量价 81%</span><i><em style="width:81%"></em></i></div>
+      </div>
+    </div>
+    
+    <div class="card wait">
+      <div class="top">
+        <div>
+          <div class="symbol">SNOW</div>
+          <div class="name">Snowflake · 云数据</div>
+        </div>
+        <div class="score"><b>83</b><span>AI分</span></div>
+      </div>
+
+      <div class="signal wait">⏳ 等待</div>
+
+      <div class="prices">
+        <div class="box buy"><span>买入区间</span><b>$135-142</b></div>
+        <div class="box stop"><span>止损价</span><b>$128</b></div>
+        <div class="box target"><span>目标价</span><b>$162</b></div>
+        <div class="box sell"><span>卖出规则</span><b>盈利15%后，最高点回撤10%卖</b></div>
+      </div>
+
+      <div class="bars">
+        <div><span>13周趋势 80%</span><i><em style="width:80%"></em></i></div>
+        <div><span>MACD 77%</span><i><em style="width:77%"></em></i></div>
+        <div><span>量价 79%</span><i><em style="width:79%"></em></i></div>
+      </div>
+    </div>
+    
+    <div class="card wait">
+      <div class="top">
+        <div>
+          <div class="symbol">NET</div>
+          <div class="name">Cloudflare · 云安全</div>
+        </div>
+        <div class="score"><b>83</b><span>AI分</span></div>
+      </div>
+
+      <div class="signal wait">⏳ 等待</div>
+
+      <div class="prices">
+        <div class="box buy"><span>买入区间</span><b>$82-86</b></div>
+        <div class="box stop"><span>止损价</span><b>$77</b></div>
+        <div class="box target"><span>目标价</span><b>$99</b></div>
+        <div class="box sell"><span>卖出规则</span><b>盈利15%后，最高点回撤10%卖</b></div>
+      </div>
+
+      <div class="bars">
+        <div><span>13周趋势 81%</span><i><em style="width:81%"></em></i></div>
+        <div><span>MACD 78%</span><i><em style="width:78%"></em></i></div>
+        <div><span>量价 80%</span><i><em style="width:80%"></em></i></div>
+      </div>
+    </div>
+    
+    <div class="card wait">
+      <div class="top">
+        <div>
+          <div class="symbol">TSLA</div>
+          <div class="name">Tesla · 电动车AI</div>
+        </div>
+        <div class="score"><b>82</b><span>AI分</span></div>
+      </div>
+
+      <div class="signal wait">⏳ 等待</div>
+
+      <div class="prices">
+        <div class="box buy"><span>买入区间</span><b>$170-180</b></div>
+        <div class="box stop"><span>止损价</span><b>$158</b></div>
+        <div class="box target"><span>目标价</span><b>$207</b></div>
+        <div class="box sell"><span>卖出规则</span><b>盈利15%后，最高点回撤10%卖</b></div>
+      </div>
+
+      <div class="bars">
+        <div><span>13周趋势 79%</span><i><em style="width:79%"></em></i></div>
+        <div><span>MACD 76%</span><i><em style="width:76%"></em></i></div>
+        <div><span>量价 84%</span><i><em style="width:84%"></em></i></div>
+      </div>
+    </div>
+    
+    <div class="card wait">
+      <div class="top">
+        <div>
+          <div class="symbol">SHOP</div>
+          <div class="name">Shopify · 电商SaaS</div>
+        </div>
+        <div class="score"><b>81</b><span>AI分</span></div>
+      </div>
+
+      <div class="signal wait">⏳ 等待</div>
+
+      <div class="prices">
+        <div class="box buy"><span>买入区间</span><b>$62-66</b></div>
+        <div class="box stop"><span>止损价</span><b>$58</b></div>
+        <div class="box target"><span>目标价</span><b>$76</b></div>
+        <div class="box sell"><span>卖出规则</span><b>盈利15%后，最高点回撤10%卖</b></div>
+      </div>
+
+      <div class="bars">
+        <div><span>13周趋势 78%</span><i><em style="width:78%"></em></i></div>
+        <div><span>MACD 75%</span><i><em style="width:75%"></em></i></div>
+        <div><span>量价 77%</span><i><em style="width:77%"></em></i></div>
+      </div>
+    </div>
+    
+    <div class="card wait">
+      <div class="top">
+        <div>
+          <div class="symbol">UBER</div>
+          <div class="name">Uber · 平台经济</div>
+        </div>
+        <div class="score"><b>80</b><span>AI分</span></div>
+      </div>
+
+      <div class="signal wait">⏳ 等待</div>
+
+      <div class="prices">
+        <div class="box buy"><span>买入区间</span><b>$65-68</b></div>
+        <div class="box stop"><span>止损价</span><b>$61</b></div>
+        <div class="box target"><span>目标价</span><b>$78</b></div>
+        <div class="box sell"><span>卖出规则</span><b>盈利15%后，最高点回撤10%卖</b></div>
+      </div>
+
+      <div class="bars">
+        <div><span>13周趋势 76%</span><i><em style="width:76%"></em></i></div>
+        <div><span>MACD 74%</span><i><em style="width:74%"></em></i></div>
+        <div><span>量价 75%</span><i><em style="width:75%"></em></i></div>
+      </div>
+    </div>
+    
+</div>
+
+<div class="bottom">
+  <div><b>买入</b>21日线附近</div>
+  <div><b>止损</b>跌破21日线</div>
+  <div><b>止盈</b>15%后回撤10%</div>
+</div>
+</body>
+</html>
